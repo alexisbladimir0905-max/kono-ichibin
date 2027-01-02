@@ -18,5 +18,5 @@ with sync_playwright() as p:
     with pg.expect_download() as f: pg.click('#csv')
     t=open(f.value.path(),encoding='utf-8-sig').read(); v('csv',t.count('\n')>=1); print(t[:230])
     pg.click('#como'); pg.wait_for_timeout(300); pg.screenshot(path=o+'4.png'); v('método',pg.is_visible('#metodo')); pg.keyboard.press('Escape')
-    pg.click('#idioma'); v('japonés','高知県' in pg.inner_text('.lema')); v('sin errores',not err); print(err); b.close()
+    pg.click('#idioma'); v('japonés','馬路村' in pg.inner_text('.lema')); v('sin errores',not err); print(err); b.close()
 sys.exit(0 if all(r) else 1)

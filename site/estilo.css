@@ -33,13 +33,21 @@ h2{font-size:17px;font-weight:700;line-height:1.4;margin:28px 0 0;text-wrap:bala
 .tabla ol{list-style:none;padding:0}
 .tabla li{display:grid;grid-template-columns:44px 1fr;border-top:1px solid var(--raya)}.tabla li:first-child{border-top:0}
 .hh{background:var(--fondo);border-right:1px solid var(--tinta);font-weight:700;font-size:19px;line-height:1;text-align:center;padding-top:16px;font-variant-numeric:tabular-nums}
-.mm{display:grid;grid-template-columns:repeat(7,1fr);min-height:32px}
+.mm{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));min-height:32px}
 .mm button{position:relative;background:none;border:0;padding:8px 0 6px;min-height:56px;line-height:1;text-align:center;isolation:isolate}
 .mm b{display:block;font-size:21px;font-variant-numeric:tabular-nums}
-.mm small{display:block;margin-top:6px;font-size:12px;font-weight:700;color:var(--rojo);white-space:nowrap}
+.mm small{display:block;margin-top:6px;font-size:12px;line-height:15px;color:var(--rojo);white-space:nowrap}.mm .mucho{font-size:15px;font-weight:700}
+/* Where to start: the trip that holds up the most people */
+.primera{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 16px;width:100%;margin-top:20px;padding:12px 16px 12px 12px;text-align:left;background:#fff;border:1px solid var(--tinta);border-radius:4px;line-height:1.45}
+.primera:hover{background:var(--fondo)}
+.primera .h{position:relative;font-weight:700;font-size:25px;line-height:1;padding:10px 9px;font-variant-numeric:tabular-nums}
+.primera .h{grid-row:span 2}.primera .q{font-size:15px}.primera small{grid-column:2/-1;font-size:13px;color:var(--gris)}.jn{display:inline-block}
+.primera:lang(en) .h{grid-row:span 3}.primera:lang(en) .q,.primera:lang(en) .n{grid-column:2/-1}
+.primera .n{color:var(--rojo);font-weight:700;font-size:19px;white-space:nowrap}
 /* The one: ringed by hand, as people do on a printed timetable */
-.mm button::before,.gran .h::before,h1 em::before,.marca em::before{content:"";position:absolute;border:2.5px solid var(--rojo);border-radius:52% 48% 50% 50%/56% 52% 48% 44%;opacity:0;pointer-events:none;transform:rotate(-7deg)}
+.mm button::before,.gran .h::before,.primera .h::before,h1 em::before,.marca em::before{content:"";position:absolute;border:2.5px solid var(--rojo);border-radius:52% 48% 50% 50%/56% 52% 48% 44%;opacity:0;pointer-events:none;transform:rotate(-7deg)}
 .mm button::before{inset:0 6px 22px}h1 em::before,.marca em::before{inset:-7px -9px -8px;opacity:1;border-width:3px;transform:rotate(-4deg)}
+.primera .h::before{inset:0;opacity:1;transform:rotate(-4deg)}
 .mm button:hover::before,.mm button:focus-visible::before{opacity:1}
 .mm button:hover{background:var(--fondo)}
 .mm .sin b{text-decoration:line-through;text-decoration-thickness:2.5px;color:var(--gris)}.mm .sin small{color:var(--gris)}
@@ -59,6 +67,7 @@ h2{font-size:17px;font-weight:700;line-height:1.4;margin:28px 0 0;text-wrap:bala
 .gran .h::before{inset:-2px 0;opacity:1;border-width:3.5px;transform:rotate(-4deg)}
 .gran div{font-size:16px;line-height:1.5}
 .gran small{display:block;color:var(--gris);font-size:13px}
+.sitio{font-size:25px;margin:8px 0 0}
 .dep{font-size:18px;line-height:1.65;margin:20px 0 12px}
 .dep b{font-size:26px}
 .haz{margin-top:20px}
@@ -84,15 +93,25 @@ h2{font-size:17px;font-weight:700;line-height:1.4;margin:28px 0 0;text-wrap:bala
 #play .ic{width:0;height:0;border-left:10px solid var(--tinta);border-block:6px solid transparent}
 #play.va .ic{width:10px;height:12px;border:0;border-inline:3.5px solid var(--tinta)}
 #hora{font-weight:700;font-size:24px;line-height:1;font-variant-numeric:tabular-nums;min-width:76px;text-align:right}
-.regla{flex:1;position:relative;height:56px;min-width:60px}
+.regla{container-type:inline-size;flex:1;position:relative;height:56px;min-width:60px}
 #reloj{position:absolute;inset:0 0 auto;width:100%;height:44px;appearance:none;background:none;cursor:pointer;z-index:1}
 #reloj::-webkit-slider-runnable-track{height:2px;background:var(--tinta)}#reloj::-moz-range-track{height:2px;background:var(--tinta)}
 #reloj::-webkit-slider-thumb{appearance:none;width:12px;height:28px;margin-top:-13px;border-radius:2px;background:var(--tinta);border:2px solid #fff;outline:1px solid var(--tinta)}#reloj::-moz-range-thumb{width:8px;height:24px;border-radius:2px;background:var(--tinta);border:2px solid #fff}
 .regla ol{position:absolute;inset:22px 6px 0;list-style:none;padding:0;display:flex;justify-content:space-between;font-size:12px;line-height:1;color:var(--gris);font-variant-numeric:tabular-nums}
 .regla li{width:0;display:grid;justify-items:center;gap:6px;align-content:start}.regla li::before{content:"";width:1px;height:9px;background:var(--tinta)}
-#clave{position:fixed;right:24px;bottom:92px;list-style:none;padding:0;font-size:13px;line-height:24px}
-#clave li{display:flex;align-items:center;gap:8px;text-shadow:0 0 3px var(--mar),0 0 3px var(--mar)}
-#clave i{width:12px;height:10px;flex:none}
+@container(max-width:400px){.regla li:nth-child(even){visibility:hidden}}
+@container(max-width:190px){.regla li:not(:nth-child(4n+1)){visibility:hidden}}
+#clave{position:fixed;right:24px;bottom:96px;font-size:13px;line-height:24px;background:#fff;border:1px solid var(--tinta);padding:10px 16px}
+#clave ul{list-style:none;padding:0}
+#clave li{display:flex;align-items:center;gap:10px}#clave .corte{margin-top:6px;padding-top:6px;border-top:1px solid var(--raya)}
+#clave i{width:14px;height:12px;flex:none}
+#clave .bus{width:7px;height:7px;border-radius:50%;background:var(--tinta);margin:0 3.5px}#clave .rojo{width:12px;height:12px;background:var(--rojo);margin:0 1px}
+#clave .cruz{height:14px;background:linear-gradient(#fff,#fff) center/8px 3px no-repeat,linear-gradient(#fff,#fff) center/3px 8px no-repeat,var(--tinta)}
+#clave button{display:none;align-items:center;gap:8px;background:none;border:0;padding:0;min-height:32px;width:100%}
+#clave button::after{content:"";width:7px;height:7px;margin:-4px 2px 0 auto;border:solid var(--tinta);border-width:0 2px 2px 0;transform:rotate(45deg)}#clave.abre button::after{transform:rotate(225deg);margin-top:4px}
+#zoom{position:fixed;right:24px;top:20px;display:grid;background:#fff;border:1px solid var(--tinta)}
+#zoom button{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;font-size:18px}#zoom button+button{border-top:1px solid var(--raya)}#zoom button:hover{background:var(--fondo)}
+#cuenta:not([hidden])~#zoom{top:92px}
 /* What was lost, said across the top */
 #cuenta{position:fixed;left:var(--ancho);right:0;top:0;background:var(--tinta);color:#fff;padding:14px 24px;font-size:17px;line-height:1.5;display:flex;align-items:baseline;justify-content:center;gap:8px 24px;flex-wrap:wrap;text-align:center}#cuenta[hidden]{display:none}
 #cuenta.grave{background:var(--rojo)}
@@ -102,25 +121,34 @@ h2{font-size:17px;font-weight:700;line-height:1.4;margin:28px 0 0;text-wrap:bala
 #metodo{border:1px solid var(--tinta);background:#fff;color:var(--tinta);max-width:680px;width:calc(100% - 32px);max-height:86vh;padding:28px 32px;margin:auto}
 #metodo::backdrop{background:#14191c99}
 #metodo h2{font-size:22px;margin:0 0 12px}#metodo h3{font-size:16px;margin:24px 0 4px}
-#metodo p,#metodo li{font-size:15px}#metodo ul{padding-left:20px}#metodo a{color:#0b558f}
-.cierra{position:sticky;top:0;float:right;width:44px;height:44px;border:0;background:#fff;display:grid;place-items:center;font-size:20px}.cierra:hover{background:var(--fondo)}
+#metodo p,#metodo li{font-size:15px}#metodo ul{padding-left:20px;margin:8px 0}#metodo li+li{margin-top:4px}#metodo h2+p{margin-bottom:4px}#metodo a{color:#0b558f}
+.cierra{position:sticky;top:-12px;float:right;margin:-12px -16px 0 8px;width:44px;height:44px;border:0;background:#fff;display:grid;place-items:center;font-size:20px}.cierra:hover{background:var(--fondo)}
 #carga{position:fixed;inset:0;background:#fff;display:grid;place-content:center;justify-items:center;gap:16px;transition:opacity .3s;z-index:9}
 #carga.fin{opacity:0;pointer-events:none}
 #carga .marca{font-size:40px}#carga p{margin-top:12px}
 .salta{position:fixed;left:12px;top:-80px;z-index:12;background:#fff;border:1px solid var(--tinta);padding:12px 16px;color:var(--tinta)}.salta:focus{top:12px}#cuerpo:focus-visible{outline-offset:-4px}
-@media(max-width:1279px){body:not([data-v=inicio]) #clave{display:none}}
+/* Away from the first view, or where there is little room, the key folds into its button */
+@media(max-width:1279px){body:not([data-v=inicio]) #clave{padding:4px 12px}body:not([data-v=inicio]) #clave button{display:flex}body:not([data-v=inicio]) #clave:not(.abre) ul{display:none}}
 @media(max-width:1100px) and (min-width:861px){#play .tx{display:none}}
-@media(max-width:860px){
+@media(max-width:860px),(max-height:560px){
+ #hoja header{padding:8px 16px}h1{font-size:21px}#idioma{min-height:44px}
+ #cuerpo{padding:16px 16px 32px}.lema{font-size:17px}
+ .fila label span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.fila select{min-height:44px}
+ #mando{height:60px;gap:8px;padding:0 16px}#play{padding:0 14px}#play .tx{display:none}#hora{font-size:20px;min-width:62px}.regla{height:50px}
+ #clave{right:12px;font-size:12px;line-height:20px;padding:4px 10px;display:flex;align-items:center;gap:14px}#clave.abre{display:block}#clave button{display:flex;position:relative;width:auto}#clave.abre button{width:100%}#clave button::before{content:"";position:absolute;inset:-6px -10px}#clave:not(.abre) li:nth-child(n+2){display:none}
+ #cuenta{padding:10px 16px;font-size:14px}#cuenta b{font-size:19px}
+ .vuelve{margin:-8px 0 0}.gran{gap:16px;padding:4px 0 14px}.gran .h{font-size:36px;padding:10px}.dep{margin:14px 0 8px}
+ .primera{gap:2px 12px;padding:10px 12px 10px 8px;margin-top:16px}.primera .h{font-size:21px}.primera .n{font-size:17px}
+ /* The one thing to do here stays in reach of the thumb */
+ .haz{position:sticky;bottom:-32px;z-index:2;margin:12px -16px 0;padding:8px 16px 12px;background:#fff}
+}
+@media(max-width:860px) and (orientation:landscape){:root{--ancho:46vw}}
+@media(max-height:560px) and (orientation:landscape){#clave{bottom:72px}#zoom{top:12px;right:12px}#zoom button{height:40px}#zoom [data-z="0"]{display:none}#cuenta:not([hidden])~#zoom{top:64px}#clave.abre{z-index:2}}
+/* Same rule as MOVIL in mapa.js */
+@media(max-width:860px) and (orientation:portrait){
  :root{--ancho:0px}
  #hoja{right:0;top:auto;width:auto;height:52dvh;border-right:0;border-top:1px solid var(--tinta)}
- #hoja header{padding:8px 16px}h1{font-size:21px}
- #cuerpo{padding:16px 16px 32px}.lema{font-size:17px}
- .mm{grid-template-columns:repeat(6,1fr)}
- #mando{bottom:52dvh;height:60px;gap:8px;padding:0 16px}#play{padding:0 14px}#play .tx{display:none}#hora{font-size:20px;min-width:62px}.regla{height:50px}
- .regla li:nth-child(even){visibility:hidden}
- #clave{top:8px;bottom:auto;right:12px;font-size:12px;line-height:20px;cursor:pointer}#clave:not(.abre) li:nth-child(n+3){display:none}#clave::after{content:"";display:block;width:8px;height:8px;margin:0 auto;border:solid var(--tinta);border-width:0 2px 2px 0;transform:rotate(45deg)}#clave.abre{background:#ffffffe8;padding:8px 12px;right:0;top:0}#clave.abre::after{transform:rotate(225deg);margin-top:8px}
- body:not([data-v=inicio]) #clave{display:none}
- #cuenta{padding:10px 16px;font-size:14px}#cuenta b{font-size:19px}
- .gran{gap:16px}.gran .h{font-size:36px;padding:10px}
+ #mando{bottom:52dvh}#zoom{display:none}
+ #clave{top:8px;bottom:auto;right:8px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

@@ -9,7 +9,7 @@ class App {
   constructor(d, b, rel, img) {
     this.d = d; this.b = b; const g = new URLSearchParams(location.search).get("lang"); let s; try { s = localStorage.getItem("ichibin"); } catch { /* sin memoria */ }
     this.l = ["ja", "en"].includes(g) ? g : s || (navigator.language.startsWith("ja") ? "ja" : "en");
-    this.corte = new Set(); this.nuevo = new Map(); this.muni = ""; this.todas = false; this.vista = { v: "inicio" };
+    this.corte = new Set(); this.nuevo = new Map(); this.muni = ""; this.todas = false; this.vista = this.deURL();
     this.peso = new Map(b.peso.map(([t, v, n, c]) => [t, { v, n, c }]));
     this.porViaje = new Map(); for (const [i, x] of Object.entries(b.dia)) for (const t of x[1]) (this.porViaje.get(t) || this.porViaje.set(t, []).get(t)).push(+i);
     this.mapa = new Mapa($("#mapa"), d, b, rel, img, (i) => i >= 0 && this.ve({ v: "lugar", i }), (i, e) => this.globo(i, e));
@@ -18,14 +18,21 @@ class App {
     this.unicos = Math.round(b.suma[4] / 100) * 100;
     $("#idioma").onclick = () => { this.l = this.l === "ja" ? "en" : "ja"; try { localStorage.setItem("ichibin", this.l); } catch { /* sin memoria */ } this.textos(); this.pinta(); };
     $("#play").onclick = () => this.corre(!this.va); $("#reloj").oninput = (e) => { this.corre(false); this.pon(+e.target.value); };
-    $("#clave").onclick = () => $("#clave").classList.toggle("abre");
+    $("#clave button").onclick = (e) => e.currentTarget.setAttribute("aria-expanded", $("#clave").classList.toggle("abre"));
+    for (const z of document.querySelectorAll("#zoom button")) z.onclick = () => (+z.dataset.z ? this.mapa.acerca(+z.dataset.z, ...this.centro()) : this.mapa.toda());
+    addEventListener("popstate", () => { if (location.hash !== "#cuerpo") this.ve(this.deURL(), false); });
     $("#metodo .cierra").onclick = () => $("#metodo").close(); $("#metodo").onclick = (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); };
     addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#metodo").open && this.vista.v !== "inicio") this.ve({ v: "inicio" }); });
     this.textos(); this.mapa.toda(0); this.pinta(); this.pon(435, true);
   }
   get t() { return T[this.l]; }
+  /** Every trip and every square has its own address, so it can be shared and the back button works. */
+  deURL() { const [, k, n] = /^#(bin|area)=(\d+)$/.exec(location.hash) || [], i = +n; return k === "bin" && this.d.viajes[i] ? { v: "viaje", t: i } : k === "area" && this.d.mesh[i] ? { v: "lugar", i } : { v: "inicio" }; }
+  centro() { const h = this.mapa.hueco(); return [h.x + h.w / 2, h.y + h.h / 2]; }
   nom(i) { const p = this.d.paradas[i]; return this.l === "en" && p[3] ? p[3] : p[2]; }
   p(i) { return esc(this.nom(i)); }
+  /** From one stop to another; a line break falls between names, not inside them. */
+  tr(c) { return `<span class="jn">${this.p(c.s)}${this.l === "ja" ? "発" : ""}</span> <span class="jn">${FL} ${this.p(c.f)}</span>`; }
   mun(c) { return esc(this.l === "en" ? EN[c] || this.d.muni[c] : this.d.muni[c]); }
   op(t) { const f = this.d.feeds[this.d.lineas[this.d.viajes[t][0]].f]; return esc(this.l === "en" && f.e ? f.e : f.o); }
   lin(t) { return this.l === "en" ? "" : esc(this.d.lineas[this.d.viajes[t][0]].n.replace(/^[^;]{1,4};/, "")); }
@@ -34,25 +41,31 @@ class App {
 
   textos() {
     const t = this.t; document.documentElement.lang = this.l; document.title = t.doc; $("#titulo").innerHTML = t.titulo; $("#idioma").textContent = t.otro; $("#idioma").lang = this.l === "ja" ? "en" : "ja"; $("#ayuda").textContent = t.ayuda; this.mapa.cv.setAttribute("aria-label", t.titulo.replace(/<[^>]+>/g, ""));
-    $("#clave").innerHTML = [COL[4], COL[2], COL[1], COL[5], COL[3]].map((c, i) => `<li><i style="${c ? `background:${c}` : `border:1px solid ${TINTA}`}"></i>${t.clave[i]}</li>`).join("") + `<li><i style="border:2px solid ${ROJO};background:#fff"></i>${t.clave[5]}</li>`;
+    $("#clave button").textContent = t.clavea; $("#metodo").setAttribute("aria-label", t.como); $("#metodo .cierra").setAttribute("aria-label", t.cierra); document.querySelectorAll("#zoom button").forEach((z, i) => { z.title = t.zoom[i]; z.setAttribute("aria-label", t.zoom[i]); });
+    $("#clave ul").innerHTML = [COL[4], COL[2], COL[1], COL[5], COL[3]].map((c, i) => `<li><i style="${c ? `background:${c}` : `border:1px solid ${TINTA}`}"></i>${t.clave[i]}</li>`).join("") + `<li><i style="border:2px solid ${ROJO};background:#fff"></i>${t.clave[5]}</li><li class="corte"><i class="bus rojo"></i>${t.bus[1]}</li><li><i class="bus"></i>${t.bus[0]}</li><li><i class="cruz"></i>${t.bus[2]}</li>`;
     $("#reloj").setAttribute("aria-label", this.l === "ja" ? "時刻" : "Time of day"); $("#play .tx").textContent = this.va ? t.pausa : t.play;
     this.mapa.rot.forEach((r) => { r.t = this.l === "en" ? EN[r.c] || "" : this.d.muni[r.c]; });
   }
-  ve(v) { this.vista = v; $("#globo").hidden = true; this.pinta(); $("#cuerpo").scrollTop = 0; }
+  ve(v, apunta = true) {
+    const c = $("#cuerpo"), foco = c.contains(document.activeElement); this.vista = v; $("#globo").hidden = true;
+    if (apunta) history.pushState(null, "", v.v === "viaje" ? `#bin=${v.t}` : v.v === "lugar" ? `#area=${v.i}` : location.pathname + location.search);
+    this.pinta(); c.scrollTop = 0; if (foco) c.focus({ preventScroll: true });
+  }
 
   /** What stands now for a square: base day, or the one worked out after the cuts. */
   sin(i) { return this.nuevo.has(i) && !this.nuevo.get(i); }
   async cambia(t) {
-    this.corte.has(t) ? this.corte.delete(t) : this.corte.add(t); const c = $("#cuenta"); c.hidden = false; c.textContent = this.t.calc; $(".corta")?.setAttribute("disabled", "");
-    const toca = [...new Set([...this.corte].flatMap((x) => this.porViaje.get(x) || []))].filter((i) => this.b.est[i] === 2 || this.b.est[i] === 4), id = ++this.id;
-    const r = toca.length ? await this.pregunta(id, toca, [...this.corte]) : new Map(); if (id !== this.id) return;
-    this.nuevo = r; this.mapa.corte = this.corte; this.mapa.apaga(new Set([...r].filter(([, x]) => !x).map(([i]) => i))); this.cuenta(); this.pinta();
+    this.corte.has(t) ? this.corte.delete(t) : this.corte.add(t); const foco = document.activeElement?.matches(".corta"), c = $("#cuenta"); c.hidden = false; c.textContent = this.t.calc; $(".corta")?.setAttribute("disabled", "");
+    const toca = [...new Set([...this.corte].flatMap((x) => this.porViaje.get(x) || []))].filter((i) => this.b.est[i] === 2 || this.b.est[i] === 4), id = this.turno = ++this.id;
+    const r = toca.length ? await this.pregunta(id, toca, [...this.corte]) : new Map(); if (id !== this.turno) return;
+    this.turno = 0; this.nuevo = r; this.mapa.corte = this.corte; this.mapa.apaga(new Set([...r].filter(([, x]) => !x).map(([i]) => i))); this.cuenta(); this.pinta(); if (foco) $(".corta")?.focus({ preventScroll: true });
   }
   pregunta(id, casillas, fuera) { return new Promise((ok) => { this.esp.set(id, ok); this.obrero.postMessage({ id, casillas, fuera }); }); }
   cuenta() {
+    if (this.turno) return; // still working it out: leave the notice as it is
     const c = $("#cuenta"), k = this.corte.size, v = [...this.nuevo].reduce((s, [i, x]) => s + (x ? 0 : this.d.mesh[i][3]), 0); c.hidden = !k; c.classList.toggle("grave", v >= 1); if (!k) return;
     c.innerHTML = `<div>${v >= 1 ? this.t.cuenta(k, pf(v)) : this.t.nadie(k)}</div>${k > 1 || this.vista.v !== "viaje" ? `<button type="button">${this.t.resta}</button>` : ""}`;
-    const b = $("#cuenta button"); if (b) b.onclick = () => { this.corte.clear(); this.nuevo = new Map(); this.id++; this.mapa.corte = this.corte; this.mapa.apaga(new Set()); this.cuenta(); this.pinta(); };
+    const b = $("#cuenta button"); if (b) b.onclick = () => { this.corte.clear(); this.nuevo = new Map(); this.id++; this.turno = 0; this.mapa.corte = this.corte; this.mapa.apaga(new Set()); this.cuenta(); this.pinta(); };
   }
 
   pinta() {
@@ -64,12 +77,13 @@ class App {
   enfoca() { if (!this.muni) return this.mapa.toda(); this.mapa.vuela(this.mapa.encuadra(this.d.mesh.flatMap((q, i) => (q[4] === this.muni ? [this.mapa.mesh[i]] : [])))); }
   filas() { return this.b.peso.map(([t, v, n, c]) => { if (this.muni) { c = c.filter((i) => this.d.mesh[i][4] === this.muni); v = c.reduce((s, i) => s + this.d.mesh[i][3], 0); } return { t, v, c }; }).filter((x) => x.c.length && Math.round(x.v) >= 1).sort((a, b) => b.v - a.v); }
   inicio() {
-    const t = this.t, F = this.filas(), ver = this.todas ? F : F.slice(0, 8), M = [...new Set(this.b.peso.flatMap(([, , , c]) => c.map((i) => this.d.mesh[i][4])))].sort();
-    $("#cuerpo").innerHTML = `<p class="lema">${t.lema(this.b.peso.length, nf(this.unicos))}</p><p class="nota">${t.sub(this.fecha(), nf(this.d.viajes.length))}</p>
-      <div class="fila"><h2>${t.tabla}</h2><label>${this.l === "ja" ? "市町村" : "Municipality"}<select><option value="">${t.todo}</option>${M.map((c) => `<option value="${c}"${c === this.muni ? " selected" : ""}>${this.mun(c)}</option>`).join("")}</select></label></div>
-      ${F.length ? `${this.tabla(F)}<h2 class="orden">${t.lista}</h2><ol class="lista">${ver.map(({ t: x, v }) => { const c = this.cab(x); return `<li><button type="button" data-t="${x}" class="${this.corte.has(x) ? "sin" : ""}"><span class="h">${h(c.h)}</span><span class="q">${this.p(c.s)}${this.l === "ja" ? "発" : ""} ${FL} ${this.p(c.f)}<small>${this.op(x)}</small></span><span class="n">${t.per(pf(v))}</span></button></li>`; }).join("")}</ol>` : `<p class="nota">${t.ninguno}</p>`}
+    const t = this.t, F = this.filas(), ver = this.todas ? F : F.slice(0, 8), M = [...new Set(this.b.peso.flatMap(([, , , c]) => c.map((i) => this.d.mesh[i][4])))].sort(), P = F[0], cp = P && this.cab(P.t);
+    $("#cuerpo").innerHTML = `<p class="lema">${this.muni && P ? t.lemaM(this.mun(this.muni), F.length, pf([...new Set(F.flatMap((x) => x.c))].reduce((s, i) => s + this.d.mesh[i][3], 0))) : t.lema(this.b.peso.length, nf(this.unicos))}</p><p class="nota">${t.sub(this.fecha(), nf(this.d.viajes.length))}</p>
+      ${P ? `<button class="primera" type="button" data-t="${P.t}"><span class="h">${h(cp.h)}</span><small>${t.primera}</small><span class="q">${this.tr(cp)}</span><span class="n">${t.per(pf(P.v))}</span></button>` : ""}
+      <div class="fila"><h2>${t.tabla}</h2><label><span>${this.l === "ja" ? "市町村" : "Municipality"}</span><select><option value="">${t.todo}</option>${M.map((c) => `<option value="${c}"${c === this.muni ? " selected" : ""}>${this.mun(c)}</option>`).join("")}</select></label></div>
+      ${F.length ? `${this.tabla(F)}<h2 class="orden">${t.lista}</h2><ol class="lista">${ver.map(({ t: x, v }) => { const c = this.cab(x); return `<li><button type="button" data-t="${x}" class="${this.corte.has(x) ? "sin" : ""}"><span class="h">${h(c.h)}</span><span class="q">${this.tr(c)}<small>${this.op(x)}</small></span><span class="n">${t.per(pf(v))}</span></button></li>`; }).join("")}</ol>` : `<p class="nota">${t.ninguno}</p>`}
       <div class="pie">${F.length > 8 ? `<button class="mas" type="button">${this.todas ? t.menos : t.mas}</button>` : ""}<button class="lk" id="csv" type="button">${t.csv}</button><button class="lk" id="como" type="button">${t.como}</button></div>`;
-    $("#cuerpo select").onchange = (e) => { this.muni = e.target.value; this.todas = false; this.pinta(); this.enfoca(); };
+    $("#cuerpo select").onchange = (e) => { this.muni = e.target.value; this.todas = false; this.pinta(); this.enfoca(); $("#cuerpo select").focus({ preventScroll: true }); };
     for (const b of document.querySelectorAll("#cuerpo [data-t]")) { const x = +b.dataset.t, S = F.find((q) => q.t === x)?.c; b.onclick = () => this.ve({ v: "viaje", t: x }); b.onpointerenter = b.onfocus = (e) => { if (e.pointerType === "touch" || (e.type === "focus" && !b.matches(":focus-visible"))) return; this.mapa.senala(x, S); if (b.closest(".mm")) this.rotulo(x, b); }; b.onpointerleave = b.onblur = () => { this.mapa.senala(null); $("#globo").hidden = true; }; }
     const m = $(".mas"); if (m) m.onclick = () => { this.todas = !this.todas; this.pinta(); }; $("#csv").onclick = () => this.csv(F); $("#como").onclick = () => this.metodo();
   }
@@ -79,7 +93,7 @@ class App {
   tabla(F) {
     const t = this.t, H = new Map(); for (const x of F) { const c = this.cab(x.t), k = Math.floor(c.h / 60); (H.get(k) || H.set(k, []).get(k)).push({ ...x, h: c.h, s: c.s, f: c.f }); }
     const k = [...H.keys()], a = Math.min(...k), z = Math.max(...k), ja = this.l === "ja"; let o = "";
-    for (let i = a; i <= z; i++) o += `<li><span class="hh" aria-hidden="true">${i}</span><span class="mm">${(H.get(i) || []).sort((p, q) => p.h - q.h).map((x) => `<button type="button" data-t="${x.t}" class="${this.corte.has(x.t) ? "sin" : ""}" aria-label="${h(x.h)} ${this.p(x.s)} → ${this.p(x.f)}, ${t.per(pf(x.v))}"><b>${String(x.h % 60).padStart(2, "0")}</b><small>${pf(x.v)}${ja ? "人" : ""}</small></button>`).join("")}</span></li>`;
+    for (let i = a; i <= z; i++) o += `<li><span class="hh" aria-hidden="true">${i}</span><span class="mm">${(H.get(i) || []).sort((p, q) => p.h - q.h).map((x) => `<button type="button" data-t="${x.t}" class="${this.corte.has(x.t) ? "sin" : ""}" aria-label="${h(x.h)} ${this.p(x.s)} → ${this.p(x.f)}, ${t.per(pf(x.v))}"><b>${String(x.h % 60).padStart(2, "0")}</b><small${x.v >= 100 ? ` class="mucho"` : ""}>${pf(x.v)}${ja ? "人" : ""}</small></button>`).join("")}</span></li>`;
     return `<div class="tabla"><p class="cab"><span>${t.hora}</span><b>${t.dia1}</b><span>${this.fecha()}</span></p><ol>${o}</ol></div><p class="nota lee">${t.lee}</p>`;
   }
   /** The leg most of the people who depend on the trip ride, and the next or previous bus on that same stretch. */
@@ -107,15 +121,15 @@ class App {
   agenda(i, b, u) {
     if (!b) return ""; const x = this.t, d = this.d, H = d.hosp[b.h], L = [`<li><time>${h(Math.max(REGLA.sale, b.ida[0].sal - 10))}</time><i></i><span>${x.sale}</span></li>`];
     const bus = (l) => l.forEach((q) => { const uno = u.includes(q.t); L.push(`<li class="bus${uno ? " uno" : ""}"><time>${h(q.sal)}</time><i></i><span><b>${this.p(q.de)}</b><small>${this.op(q.t)}${d.viajes[q.t][4] ? ` / ${x.res}` : ""}${uno ? `<br><b>${x.uno}</b>` : ""}</small></span></li><li><time>${h(q.lle)}</time><i></i><span>${this.p(q.a)}</span></li>`); });
-    bus(b.ida); L.push(`<li class="hos"><time>${h(b.A)}</time><i></i><span><b>${esc(H[2])}</b><small>${x.hos}${b.D - b.A >= 60 ? `${Math.floor((b.D - b.A) / 60)}${this.l === "ja" ? "時間" : " h "}` : ""}${(b.D - b.A) % 60 ? `${(b.D - b.A) % 60}${this.l === "ja" ? "分" : " min"}` : ""}${this.l === "ja" ? "" : " at the hospital"}</small></span></li>`); bus(b.vta); L.push(`<li><time>${h(b.vta[b.vta.length - 1].lle + 10)}</time><i></i><span>${x.casa}</span></li>`);
+    bus(b.ida); L.push(`<li class="hos"><time>${h(b.A)}</time><i></i><span><b lang="ja">${esc(H[2])}</b><small>${x.hos}${b.D - b.A >= 60 ? `${Math.floor((b.D - b.A) / 60)}${this.l === "ja" ? "時間" : " h "}` : ""}${(b.D - b.A) % 60 ? `${(b.D - b.A) % 60}${this.l === "ja" ? "分" : " min"}` : ""}${this.l === "ja" ? "" : " at the hospital"}</small></span></li>`); bus(b.vta); L.push(`<li><time>${h(b.vta[b.vta.length - 1].lle + 10)}</time><i></i><span>${x.casa}</span></li>`);
     return `<ol class="dia">${L.join("")}</ol>`;
   }
   async lugar(i) {
     const m = this.mapa, x = this.t, q = this.d.mesh[i], s = this.b.est[i], u = this.b.dia[i]?.[2] || [], n = (v) => (v < 1 ? x.menos1 : pf(v)); m.lugar = i;
     if (this.volo !== `l${i}`) { this.volo = `l${i}`; if (m.v.k < 2600) m.vuela({ ...m.encuadra([m.mesh[i]], 1, 5200) }); }
-    $("#cuerpo").innerHTML = `<button class="vuelve" type="button">${VU} ${x.vuelve}</button><p class="lema">${this.mun(q[4])}</p><p class="nota">${x.gente(n(q[2]), n(q[3]))}</p><p class="dep" id="est">${this.sin(i) ? x.perd : x.est[s]}</p><div id="ej"></div>`; $(".vuelve").onclick = () => this.ve({ v: "inicio" });
+    $("#cuerpo").innerHTML = `<button class="vuelve" type="button">${VU} ${x.vuelve}</button><h2 class="sitio">${this.mun(q[4])}</h2><p class="nota">${x.gente(n(q[2]), n(q[3]))}</p><p class="dep" id="est">${this.sin(i) ? x.perd : s === 4 ? x.solo(u.length) : x.est[s]}</p><div id="ej"></div>`; $(".vuelve").onclick = () => this.ve({ v: "inicio" });
     if (!this.b.dia[i] || this.sin(i)) return; const id = ++this.id, r = await this.pregunta(id, [i], [...this.corte]); if (this.vista.i !== i || this.vista.v !== "lugar") return; const b = r.get(i); if (!b) return;
-    $("#ej").innerHTML = `<h2>${x.dia}</h2>${this.agenda(i, b, u)}${u.length ? `<div class="pie">${u.map((t) => `<button class="lk" data-t="${t}" type="button">${h(this.cab(t).h)} ${this.p(this.cab(t).s)} ${FL} ${this.p(this.cab(t).f)}</button>`).join("")}</div>` : ""}`;
+    $("#ej").innerHTML = `<h2>${x.dia}</h2>${this.agenda(i, b, u)}${u.length ? `<h2 class="orden">${x.usa}</h2><ul class="lista">${u.map((t) => { const c = this.cab(t); return `<li><button data-t="${t}" type="button"><span class="h">${h(c.h)}</span><span class="q">${this.tr(c)}<small>${this.op(t)}</small></span><span class="n">${x.per(pf(this.peso.get(t)?.v || 0))}</span></button></li>`; }).join("")}</ul>` : ""}`;
     for (const y of document.querySelectorAll("#ej [data-t]")) y.onclick = () => this.ve({ v: "viaje", t: +y.dataset.t });
     m.camino = [...new Set([...b.ida, ...b.vta].map((y) => y.t))].map((t) => ({ t, c: u.includes(t) ? ROJO : TINTA })); m.destino = b.h; m.pinta(); const Z = m.encuadra([m.mesh[i], m.hos[b.h], ...b.ida.flatMap((y) => [m.par[y.de], m.par[y.a]])], 1.35, 5200); m.vuela(Z);
   }

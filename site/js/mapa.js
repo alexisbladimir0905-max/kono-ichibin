@@ -4,11 +4,13 @@ const my = (la) => (Math.asinh(Math.tan((la * Math.PI) / 180)) * 180) / Math.PI;
 // Red means one thing only: these people have a single trip. Everything else is grey.
 const ROJO = "#c8102e", TINTA = "#14191c", MAR = "#dde6ea", F = '"BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif';
 const COL = { 1: "#94a2a8", 2: "#5d6c73", 4: ROJO, 5: "#bcc7cb" }, LON = .00625, LAT = .0041667;
+/** The sheet goes under the map only on an upright phone or small tablet; the same rule is in estilo.css. */
+const MOVIL = "(max-width:860px) and (orientation:portrait)";
 export { COL, ROJO, TINTA };
 
 export class Mapa {
   constructor(cv, d, base, relieve, img, toca, encima) {
-    Object.assign(this, { cv, d, base, relieve, img, toca, encima }); this.x = cv.getContext("2d"); this.fondo = document.createElement("canvas"); this.fx = this.fondo.getContext("2d");
+    Object.assign(this, { cv, d, base, relieve, img, toca, encima }); this.x = cv.getContext("2d"); this.fondo = document.createElement("canvas"); this.fx = this.fondo.getContext("2d"); this.capa = document.createElement("canvas"); this.lx = this.capa.getContext("2d"); this.hoja = document.querySelector("#hoja");
     this.pt = (p) => [p[0], my(p[1])]; this.par = d.paradas.map(this.pt); this.mesh = d.mesh.map(this.pt); this.form = d.formas.map((f) => f.map(this.pt)); this.hos = d.hosp.map(this.pt); this.bor = d.bordes.map(([, r]) => r.map(this.pt));
     this.apagada = new Set(); this.dim = new Map(); this.sel = null; this.lugar = -1; this.reloj = null; this.corte = new Set(); this.impresc = new Map(base.peso.map(([t, v]) => [t, v]));
     this.v = { x: 133.4, y: my(33.36), k: 700 };
@@ -19,9 +21,10 @@ export class Mapa {
     const m = new Map(); this.d.mesh.forEach((q, i) => { const a = m.get(q[4]) || m.set(q[4], [0, 0, 0]).get(q[4]), p = this.mesh[i]; a[0] += p[0] * q[2]; a[1] += p[1] * q[2]; a[2] += q[2]; });
     this.rot = [...m].map(([c, [a, b, n]]) => ({ c, n, p: [a / n, b / n], t: this.d.muni[c] })).filter((r) => r.t).sort((a, b) => b.n - a.n);
   }
-  mide() { const r = this.cv.getBoundingClientRect(), e = Math.min(2, devicePixelRatio || 1); this.W = r.width; this.H = r.height; this.e = e; for (const c of [this.cv, this.fondo]) { c.width = Math.round(r.width * e); c.height = Math.round(r.height * e); } }
+  mide() { const r = this.cv.getBoundingClientRect(), e = Math.min(2, devicePixelRatio || 1); this.W = r.width; this.H = r.height; this.e = e; for (const c of [this.cv, this.fondo, this.capa]) { c.width = Math.round(r.width * e); c.height = Math.round(r.height * e); } }
   /** The part of the screen the panel leaves free. */
-  hueco() { const m = this.W <= 860; return m ? { x: 14, y: this.sel === null ? 30 : 84, w: this.W - 28, h: this.H * .48 - 60 - (this.sel === null ? 38 : 96) } : this.sel === null && this.lugar < 0 ? { x: 476, y: 0, w: this.W - 476, h: this.H - 84 } : { x: 490, y: 105, w: this.W - 490 - (this.W >= 1280 ? 260 : 20), h: this.H - 200 }; }
+  get movil() { return matchMedia(MOVIL).matches; }
+  hueco() { const a = this.hoja.offsetWidth, bajo = this.H < 560; return this.movil ? { x: 14, y: this.sel === null ? 46 : 84, w: this.W - 28, h: this.H * .48 - 60 - (this.sel === null ? 52 : 96) } : this.sel === null && this.lugar < 0 ? { x: a, y: bajo ? 10 : 0, w: this.W - a, h: this.H - (bajo ? 76 : 84) } : bajo ? { x: a + 10, y: 76, w: this.W - a - 70, h: this.H - 150 } : { x: a + 14, y: 105, w: this.W - a - 14 - (this.W >= 1280 ? 260 : 84), h: this.H - 200 }; }
   a(p) { const v = this.v; return [(p[0] - v.x) * v.k + this.W / 2, (v.y - p[1]) * v.k + this.H / 2]; }
   de(x, y) { const v = this.v; return [(x - this.W / 2) / v.k + v.x, v.y - (y - this.H / 2) / v.k]; }
   encuadra(pts, aire = 1.25, tope = 9000) {
@@ -83,7 +86,7 @@ export class Mapa {
     x.save(); x.beginPath(); x.rect(0, 0, W, H); for (const r of this.bor) { r.forEach((p, i) => { const q = this.a(p); i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); }); x.closePath(); } x.fillStyle = `${MAR}cc`; x.fill("evenodd"); x.restore();
     x.lineJoin = x.lineCap = "round"; x.strokeStyle = "#14191c38"; x.lineWidth = 1; for (const r of this.bor) { this.trazo(x, r); x.closePath(); x.stroke(); }
     x.strokeStyle = TINTA; x.globalAlpha = this.sel === null ? .3 : .18; x.lineWidth = Math.min(2, .5 + v.k / 5000); for (const f of this.form) { this.trazo(x, f); x.stroke(); }
-    x.globalAlpha = 1; this.casillas(x); this.letras(x);
+    x.globalAlpha = 1; this.casillas(x); const l = this.lx; l.setTransform(1, 0, 0, 1, 0, 0); l.clearRect(0, 0, this.capa.width, this.capa.height); l.setTransform(e, 0, 0, e, 0, 0); this.letras(l);
   }
   /** A square as it lies on the ground, never smaller than can be seen. */
   caja(i, min = 3) { const p = this.mesh[i], k = this.v.k, w = Math.max(min, LON * k), c = this.d.mesh[i][1], y = Math.max(min, (my(c + LAT / 2) - my(c - LAT / 2)) * k), q = this.a(p); return [q[0] - w / 2, q[1] - y / 2, w, y]; }
@@ -102,8 +105,14 @@ export class Mapa {
   letras(x) {
     const k = this.v.k, t = []; x.textAlign = "center"; x.textBaseline = "middle"; x.lineJoin = "round";
     const pon = (s, q, f, c, dy = 0) => { x.font = f; const w = x.measureText(s).width / 2 + 5, h = 11; if (t.some((r) => Math.abs(r[0] - q[0]) < r[2] + w && Math.abs(r[1] - q[1] - dy) < r[3] + h)) return; t.push([q[0], q[1] + dy, w, h]); x.lineWidth = 4; x.strokeStyle = "#ffffffe0"; x.strokeText(s, q[0], q[1] + dy); x.fillStyle = c; x.fillText(s, q[0], q[1] + dy); };
+    x.font = `700 15px ${F}`; for (const m of this.marcas(x)) t.push([m.q[0], m.q[1] + m.dy, m.w, 11], [m.q[0], m.q[1], 9, 9]);
     if (k > 3200) this.hos.forEach((p, i) => { const q = this.a(p); if (q[0] < 0 || q[1] < 0 || q[0] > this.W || q[1] > this.H) return; this.cruz(x, q, 7); if (k > 6500) pon(this.d.hosp[i][2], q, `400 12px ${F}`, TINTA, 18); });
     for (const r of this.rot) pon(r.t, this.a(r.p), `700 ${k > 2500 ? 15 : 13}px ${F}`, TINTA);
+  }
+  /** Both ends of the open trip. When they fall together, one name goes above and the other below. */
+  marcas(x) {
+    const M = (this.marca || []).map((m) => ({ t: m.t, q: this.a(m.p), w: x.measureText(m.t).width / 2 + 5, dy: -21 })), [a, b] = M; if (!b) return M;
+    if (Math.abs(a.q[0] - b.q[0]) < a.w + b.w && Math.abs(a.q[1] - b.q[1]) < 24) { if (a.t === b.t) M.pop(); else (a.q[1] > b.q[1] ? a : b).dy = 22; } return M;
   }
   /** A pencil outline around the squares one trip holds up. */
   borde(x, S) { x.strokeStyle = TINTA; x.lineWidth = 1.5; for (const i of S) { const c = this.caja(i, 5); x.strokeRect(c[0] - 1.5, c[1] - 1.5, c[2] + 3, c[3] + 3); } }
@@ -112,13 +121,16 @@ export class Mapa {
     const cinta = (t, c, w) => { const r = this.ruta(t), q = r.at, tr = r.pts.filter((_, i) => r.L[i] >= q[0] && r.L[i] <= q[q.length - 1]); this.trazo(x, [this.punto(r, q[0]), ...tr, this.punto(r, q[q.length - 1])]); x.strokeStyle = "#fff"; x.lineWidth = w + 4; x.stroke(); x.strokeStyle = c; x.lineWidth = w; if (this.corte.has(t)) x.setLineDash([2, 9]); x.stroke(); x.setLineDash([]); };
     for (const t of this.camino || []) cinta(t.t, t.c, 4);
     if (this.mira !== undefined && this.mira !== null) { cinta(this.mira, TINTA, 3); this.borde(x, this.miraDep || []); }
-    if (this.marca) { x.font = `700 15px ${F}`; x.textAlign = "center"; x.textBaseline = "middle"; for (const m of this.marca) { const q = this.a(m.p); x.fillStyle = "#fff"; x.strokeStyle = TINTA; x.lineWidth = 3; x.beginPath(); x.arc(q[0], q[1], 6, 0, 7); x.fill(); x.stroke(); x.lineWidth = 5; x.strokeStyle = "#fff"; x.strokeText(m.t, q[0], q[1] - 21); x.fillStyle = TINTA; x.fillText(m.t, q[0], q[1] - 21); } }
     if (this.lugar >= 0) { const c = this.caja(this.lugar, 8); x.strokeStyle = "#fff"; x.lineWidth = 6; x.strokeRect(c[0] - 3, c[1] - 3, c[2] + 6, c[3] + 6); x.strokeStyle = TINTA; x.lineWidth = 2.5; x.strokeRect(c[0] - 3, c[1] - 3, c[2] + 6, c[3] + 6); }
     if (this.destino !== undefined && this.destino >= 0) this.cruz(x, this.a(this.hos[this.destino]), 10);
+    const z = this.v.k < 300 ? .72 : 1;
     if (this.reloj !== null) for (let t = 0; t < this.d.viajes.length; t++) {
       if (this.corte.has(t)) continue; const p = this.donde(t, this.reloj); if (!p) continue; const q = this.a(p), i = this.impresc.has(t);
-      if (q[0] < -9 || q[1] < -9 || q[0] > this.W + 9 || q[1] > this.H + 9) continue; x.fillStyle = "#fff"; x.beginPath(); x.arc(q[0], q[1], i ? 7.5 : 4, 0, 7); x.fill(); x.fillStyle = i ? ROJO : TINTA; x.beginPath(); x.arc(q[0], q[1], i ? 5.5 : 2.5, 0, 7); x.fill();
+      if (q[0] < -9 || q[1] < -9 || q[0] > this.W + 9 || q[1] > this.H + 9) continue; x.fillStyle = "#fff"; x.beginPath(); x.arc(q[0], q[1], (i ? 7.5 : 4) * z, 0, 7); x.fill(); x.fillStyle = i ? ROJO : TINTA; x.beginPath(); x.arc(q[0], q[1], (i ? 5.5 : 2.5) * z, 0, 7); x.fill();
     }
+    // Names go last, over the buses.
+    x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(this.capa, 0, 0); x.setTransform(e, 0, 0, e, 0, 0);
+    if (this.marca) { x.font = `700 15px ${F}`; x.textAlign = "center"; x.textBaseline = "middle"; const M = this.marcas(x); for (const { q } of M) { x.fillStyle = "#fff"; x.strokeStyle = TINTA; x.lineWidth = 3; x.beginPath(); x.arc(q[0], q[1], 6, 0, 7); x.fill(); x.stroke(); } for (const { t, q, dy } of M) { x.lineWidth = 5; x.strokeStyle = "#fff"; x.strokeText(t, q[0], q[1] + dy); x.fillStyle = TINTA; x.fillText(t, q[0], q[1] + dy); } }
   }
   /** Points at a trip from the timetable without opening it. */
   senala(t, S) { this.mira = t; this.miraDep = S; this.solo(); }
